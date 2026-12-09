@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K-뷰티 커머스 매출 인터랙티브 대시보드</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-page: #f5f5f5;
+      --bg-card: #ffffff;
+      --border-card: #e5e7eb;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --accent-red: #dc2626;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .top-bar h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .filter-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .reset-btn {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      background: #f3f4f6;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 22px 18px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .kpi-label {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--accent-red);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-value.neutral {
+      color: var(--text-main);
+    }
+
+    .kpi-sub {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .chart-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .chart-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .chart-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <h1>K-뷰티 커머스 매출 인터랙티브 대시보드</h1>
+      <div class="filter-controls" id="filterBar">
+        <span class="chart-hint">그래프 막대·조각을 클릭하면 다른 그래프와 KPI가 함께 필터링됩니다.</span>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">합계 실매출액(원)</div>
+        <div class="kpi-value" id="kpiSales">19,778,700</div>
+        <div class="kpi-sub" id="kpiOrdersSub">총 450건 주문 기준</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">합계 영업이익(원)</div>
+        <div class="kpi-value neutral" id="kpiProfit">10,866,740</div>
+        <div class="kpi-sub" id="kpiMarginSub">영업이익률 54.9%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">합계 할인금액(원)</div>
+        <div class="kpi-value neutral" id="kpiDiscount">1,675,300</div>
+        <div class="kpi-sub" id="kpiQtySub">총 판매수량 758개</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">평균 리뷰평점(5점)</div>
+        <div class="kpi-value neutral" id="kpiRating">4.42</div>
+        <div class="kpi-sub">고객 만족도 평균</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">월별 실매출액 추이(원)</span>
+          <span class="chart-hint">클릭하여 월 필터링</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="monthChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">카테고리별 실매출액(원)</span>
+          <span class="chart-hint">클릭하여 카테고리 필터링</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="categoryChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">판매채널별 실매출액(원)</span>
+          <span class="chart-hint">클릭하여 판매채널 필터링</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="channelChart"></canvas></div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">고객연령대별 실매출액 비중</span>
+          <span class="chart-hint">클릭하여 연령대 필터링</span>
+        </div>
+        <div class="canvas-wrap"><canvas id="ageChart"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // CSV/JSON으로 변환한 엑셀 '커머스_판매데이터' 450건 데이터를 여기에 붙여넣거나,
+    // 아래 예시처럼 엑셀 데이터를 JSON 배열 형태로 구성하세요.
+    // (실제 전체 450건은 엑셀을 JSON으로 변환해 RAW_DATA에 넣으면 모든 항목이 반영됩니다.)
+    const RAW_DATA = [
+      {"주문번호":"ORD-26-0001","주문일자":"2026-07-01","주문월":"07월","요일":"수요일","권역":"수도권(서울/경기/인천)","판매채널":"올리브영 온·오프라인","마케팅유입경로":"자사몰 푸시알림","카테고리":"기획세트","상품명":"베스트셀러 듀오 기프트박스","고객연령대":"20대 초반(대학생)","회원등급":"일반회원","구매구분":"재구매","판매수량":1,"정상가총액(원)":54000,"할인금액(원)":8100,"실매출액(원)":45900,"매출원가(원)":17500,"채널수수료(원)":10100,"영업이익(원)":18300,"리뷰평점(5점)":5.0},
+      {"주문번호":"ORD-26-0002","주문일자":"2026-07-01","주문월":"07월","요일":"수요일","권역":"수도권(서울/경기/인천)","판매채널":"올리브영 온·오프라인","마케팅유입경로":"인스타그램 릴스/광고","카테고리":"선케어/베이스","상품명":"톤업 무기자차 선크림","고객연령대":"30대","회원등급":"신규회원","구매구분":"첫구매","판매수량":2,"정상가총액(원)":44000,"할인금액(원)":2200,"실매출액(원)":41800,"매출원가(원)":12400,"채널수수료(원)":9200,"영업이익(원)":20200,"리뷰평점(5점)":4.4},
+      {"주문번호":"ORD-26-0003","주문일자":"2026-07-02","주문월":"07월","요일":"목요일","권역":"영남권(부산/대구/울산)","판매채널":"쿠팡 로켓배송","마케팅유입경로":"인스타그램 릴스/광고","카테고리":"선케어/베이스","상품명":"톤업 무기자차 선크림","고객연령대":"20대 초반(대학생)","회원등급":"신규회원","구매구분":"첫구매","판매수량":1,"정상가총액(원)":22000,"할인금액(원)":3300,"실매출액(원)":18700,"매출원가(원)":6200,"채널수수료(원)":2800,"영업이익(원)":9700,"리뷰평점(5점)":5.0}
+    ];
+
+    const filters = { 주문월: null, 카테고리: null, 판매채널: null, 고객연령대: null };
+    const PALETTE = ['#dc2626', '#2563eb', '#0d9488', '#d97706', '#7c3aed'];
+    let charts = {};
+
+    function getFilteredData(ignoreKey = null) {
+      return RAW_DATA.filter(row =>
+        Object.entries(filters).every(([key, val]) => !val || key === ignoreKey || row[key] === val)
+      );
+    }
+
+    function groupSum(rows, key, metric = '실매출액(원)', sortKeys = null) {
+      const map = new Map();
+      if (Array.isArray(sortKeys)) sortKeys.forEach(k => map.set(k, 0));
+      rows.forEach(r => {
+        const k = r[key];
+        map.set(k, (map.get(k) || 0) + (Number(r[metric]) || 0));
+      });
+      return { labels: Array.from(map.keys()), values: Array.from(map.values()) };
+    }
+
+    function updateKPIs(rows) {
+      const sales = rows.reduce((a, r) => a + (Number(r['실매출액(원)']) || 0), 0);
+      const profit = rows.reduce((a, r) => a + (Number(r['영업이익(원)']) || 0), 0);
+      const discount = rows.reduce((a, r) => a + (Number(r['할인금액(원)']) || 0), 0);
+      const qty = rows.reduce((a, r) => a + (Number(r['판매수량']) || 0), 0);
+      const orders = new Set(rows.map(r => r['주문번호'])).size;
+      const avgRating = rows.length
+        ? (rows.reduce((a, r) => a + (Number(r['리뷰평점(5점)']) || 0), 0) / rows.length).toFixed(2)
+        : '0.00';
+      const margin = sales > 0 ? ((profit / sales) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiSales').textContent = sales.toLocaleString('ko-KR');
+      document.getElementById('kpiProfit').textContent = profit.toLocaleString('ko-KR');
+      document.getElementById('kpiDiscount').textContent = discount.toLocaleString('ko-KR');
+      document.getElementById('kpiRating').textContent = avgRating;
+      document.getElementById('kpiOrdersSub').textContent = `총 ${orders.toLocaleString('ko-KR')}건 주문 기준`;
+      document.getElementById('kpiMarginSub').textContent = `영업이익률 ${margin}%`;
+      document.getElementById('kpiQtySub').textContent = `총 판매수량 ${qty.toLocaleString('ko-KR')}개`;
+    }
+
+    function renderFilterBar() {
+      const bar = document.getElementById('filterBar');
+      const activeEntries = Object.entries(filters).filter(([, v]) => Boolean(v));
+      if (!activeEntries.length) {
+        bar.innerHTML = '<span class="chart-hint">그래프 막대·조각을 클릭하면 다른 그래프와 KPI가 함께 필터링됩니다.</span>';
+        return;
+      }
+      bar.innerHTML = activeEntries
+        .map(([k, v]) => `<span class="filter-badge">${k}: ${v}</span>`)
+        .join('') + '<button class="reset-btn" id="resetFiltersBtn" type="button">필터 초기화</button>';
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        Object.keys(filters).forEach(k => { filters[k] = null; });
+        renderAll();
+      });
+    }
+
+    function toggleFilter(key, value) {
+      filters[key] = filters[key] === value ? null : value;
+      renderAll();
+    }
+
+    function getItemColors(labels, filterKey, baseColor) {
+      const activeVal = filters[filterKey];
+      return labels.map((label, idx) => {
+        const col = Array.isArray(baseColor) ? baseColor[idx % baseColor.length] : baseColor;
+        return (!activeVal || activeVal === label) ? col : col + '44';
+      });
+    }
+
+    function buildCharts() {
+      const monthOrder = ['07월', '08월', '09월', '10월', '11월'];
+      const mData = groupSum(getFilteredData('주문월'), '주문월', '실매출액(원)', monthOrder);
+      const cData = groupSum(getFilteredData('카테고리'), '카테고리', '실매출액(원)');
+      const chData = groupSum(getFilteredData('판매채널'), '판매채널', '실매출액(원)');
+      const aData = groupSum(getFilteredData('고객연령대'), '고객연령대', '실매출액(원)');
+
+      const barOpts = (key) => ({
+        responsive: true,
+        maintainAspectRatio: false,
+        onClick: (_, els) => { if (els.length) toggleFilter(key, charts[key].data.labels[els[0].index]); },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${Number(c.raw).toLocaleString('ko-KR')}원` } } },
+        scales: { y: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString('ko-KR') } } }
+      });
+
+      charts['주문월'] = new Chart(document.getElementById('monthChart'), {
+        type: 'bar',
+        data: { labels: mData.labels, datasets: [{ data: mData.values, backgroundColor: getItemColors(mData.labels, '주문월', '#dc2626'), borderRadius: 6 }] },
+        options: barOpts('주문월')
+      });
+
+      charts['카테고리'] = new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: { labels: cData.labels, datasets: [{ data: cData.values, backgroundColor: getItemColors(cData.labels, '카테고리', '#2563eb'), borderRadius: 6 }] },
+        options: barOpts('카테고리')
+      });
+
+      charts['판매채널'] = new Chart(document.getElementById('channelChart'), {
+        type: 'bar',
+        data: { labels: chData.labels, datasets: [{ data: chData.values, backgroundColor: getItemColors(chData.labels, '판매채널', '#0d9488'), borderRadius: 6 }] },
+        options: { ...barOpts('판매채널'), indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { callback: v => Number(v).toLocaleString('ko-KR') } } } }
+      });
+
+      charts['고객연령대'] = new Chart(document.getElementById('ageChart'), {
+        type: 'doughnut',
+        data: { labels: aData.labels, datasets: [{ data: aData.values, backgroundColor: getItemColors(aData.labels, '고객연령대', PALETTE), borderWidth: 2, borderColor: '#ffffff' }] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, els) => { if (els.length) toggleFilter('고객연령대', charts['고객연령대'].data.labels[els[0].index]); },
+          plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: c => `${c.label}: ${Number(c.raw).toLocaleString('ko-KR')}원` } } }
+        }
+      });
+    }
+
+    function updateCharts() {
+      const monthOrder = ['07월', '08월', '09월', '10월', '11월'];
+      const mData = groupSum(getFilteredData('주문월'), '주문월', '실매출액(원)', monthOrder);
+      const cData = groupSum(getFilteredData('카테고리'), '카테고리', '실매출액(원)');
+      const chData = groupSum(getFilteredData('판매채널'), '판매채널', '실매출액(원)');
+      const aData = groupSum(getFilteredData('고객연령대'), '고객연령대', '실매출액(원)');
+
+      const map = [['주문월', mData, '#dc2626'], ['카테고리', cData, '#2563eb'], ['판매채널', chData, '#0d9488'], ['고객연령대', aData, PALETTE]];
+      map.forEach(([key, data, color]) => {
+        charts[key].data.labels = data.labels;
+        charts[key].data.datasets[0].data = data.values;
+        charts[key].data.datasets[0].backgroundColor = getItemColors(data.labels, key, color);
+        charts[key].update();
+      });
+    }
+
+    function renderAll() {
+      renderFilterBar();
+      updateKPIs(getFilteredData(null));
+      if (!charts['주문월']) buildCharts();
+      else updateCharts();
+    }
+
+    document.addEventListener('DOMContentLoaded', renderAll);
+  </script>
+</body>
+</html>
